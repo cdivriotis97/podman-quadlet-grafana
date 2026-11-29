@@ -1,7 +1,8 @@
 ---
-- name: Deploy grafana Quadlet
+# Deploy:  ansible-playbook grafana.yaml --ask-become-pass
+# Remove:  ansible-playbook grafana.yaml --tags cleanup --ask-become-pass
+- name: Grafana with Podman Quadlet (rootless)
   hosts: localhost
-
+  connection: local
   roles:
-    - grafana-quadlet
-
+    - grafana

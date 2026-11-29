@@ -1,0 +1,25 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Grafana
+
+[Container]
+Image={{ grafana_image }}
+ContainerName={{ grafana_name }}
+PublishPort={{ grafana_port }}:3000
+# Grafana runs as UID 472 in the image: map it to your user, so the data
+# directory stays owned by you on the host.
+UserNS=keep-id:uid=472,gid=472
+# :Z = private SELinux label (required on Fedora/RHEL, ignored elsewhere)
+Volume={{ grafana_data_path }}:/var/lib/grafana:Z
+Environment=TZ={{ grafana_timezone }}
+{% if grafana_admin_password is defined %}
+Secret={{ grafana_name }}-admin-password,type=env,target=GF_SECURITY_ADMIN_PASSWORD
+{% endif %}
+AutoUpdate=registry
+
+[Service]
+Restart=on-failure
+TimeoutStartSec=300
+
+[Install]
+WantedBy=default.target

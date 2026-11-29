@@ -1,0 +1,33 @@
+---
+# Removes the service and the port. The data directory is kept on purpose:
+# delete {{ grafana_data_path }} yourself if you really want to lose it.
+- name: Stop Grafana
+  ansible.builtin.systemd_service:
+    name: "{{ grafana_name }}.service"
+    state: stopped
+    scope: user
+  failed_when: false
+
+- name: Remove the Quadlet unit
+  ansible.builtin.file:
+    path: "{{ grafana_quadlet_dir }}/{{ grafana_name }}.container"
+    state: absent
+
+- name: Remove the admin password secret
+  containers.podman.podman_secret:
+    name: "{{ grafana_name }}-admin-password"
+    state: absent
+
+- name: Reload systemd
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+    scope: user
+
+- name: Close the Grafana port in firewalld
+  ansible.posix.firewalld:
+    port: "{{ grafana_port }}/tcp"
+    permanent: true
+    immediate: true
+    state: disabled
+  become: true
+  failed_when: false

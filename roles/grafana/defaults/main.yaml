@@ -1,0 +1,23 @@
+---
+# Everything here can be overridden with -e, e.g. -e grafana_port=3005
+
+# Image. A minor tag (13.3) + AutoUpdate=registry = automatic patch updates only.
+# Bump the minor version yourself after reading the release notes.
+grafana_image: docker.io/grafana/grafana:13.3
+
+grafana_name: grafana
+grafana_port: 3000
+grafana_timezone: Europe/Luxembourg
+
+# Host directory holding Grafana's database and plugins (mounted on /var/lib/grafana)
+grafana_data_path: "{{ ansible_env.HOME }}/data/grafana"
+
+# Optional: initial admin password, stored as a Podman secret (never in a file).
+# Pass it with -e or ansible-vault. If unset, Grafana starts with admin/admin
+# and asks for a new password at the first login.
+# grafana_admin_password: ""
+
+# Open the port in firewalld (skipped if firewalld is not running)
+grafana_open_firewall: true
+
+grafana_quadlet_dir: "{{ ansible_env.HOME }}/.config/containers/systemd"

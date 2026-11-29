@@ -1,0 +1,8 @@
+---
+- name: Deploy
+  ansible.builtin.import_tasks: deploy.yaml
+  tags: deploy
+
+- name: Cleanup
+  ansible.builtin.import_tasks: cleanup.yaml
+  tags: [cleanup, never]   # "never": only runs with --tags cleanup

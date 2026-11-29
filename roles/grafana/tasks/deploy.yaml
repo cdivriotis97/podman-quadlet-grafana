@@ -1,0 +1,71 @@
+---
+- name: Install Podman
+  ansible.builtin.package:
+    name: podman
+    state: present
+  become: true
+
+# Without lingering, user services stop at logout and do not start at boot.
+- name: Enable lingering for {{ ansible_user_id }}
+  ansible.builtin.command: loginctl enable-linger {{ ansible_user_id }}
+  args:
+    creates: /var/lib/systemd/linger/{{ ansible_user_id }}
+  become: true
+
+- name: Create Quadlet and data directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0750"
+  loop:
+    - "{{ grafana_quadlet_dir }}"
+    - "{{ grafana_data_path }}"
+
+# Grafana only reads this password when it creates its database (first start).
+# Afterwards, change it in the UI: that is why an existing secret is left alone.
+- name: Store the admin password as a Podman secret
+  containers.podman.podman_secret:
+    name: "{{ grafana_name }}-admin-password"
+    data: "{{ grafana_admin_password }}"
+    skip_existing: true
+  no_log: true
+  when: grafana_admin_password is defined
+
+- name: Install the Quadlet unit
+  ansible.builtin.template:
+    src: grafana.container.j2
+    dest: "{{ grafana_quadlet_dir }}/{{ grafana_name }}.container"
+    mode: "0644"
+  notify: Restart Grafana
+
+- name: Reload systemd so Quadlet generates the service
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+    scope: user
+
+- name: Start Grafana
+  ansible.builtin.systemd_service:
+    name: "{{ grafana_name }}.service"
+    state: started
+    scope: user
+
+# Runs "podman auto-update" daily: pulls new images for AutoUpdate=registry
+# containers and rolls back automatically if the new one fails to start.
+- name: Enable the Podman auto-update timer
+  ansible.builtin.systemd_service:
+    name: podman-auto-update.timer
+    state: started
+    enabled: true
+    scope: user
+
+- name: Gather service states (is firewalld running?)
+  ansible.builtin.service_facts:
+
+- name: Open the Grafana port in firewalld
+  ansible.posix.firewalld:
+    port: "{{ grafana_port }}/tcp"
+    permanent: true
+    immediate: true
+    state: enabled
+  become: true
+  when: grafana_open_firewall and (ansible_facts.services['firewalld.service'] | default({})).state | default('') == 'running'
